@@ -1,3 +1,40 @@
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyAuhWKyP-gh740ICW9DjmWCa2koOjV5sCo",
+  authDomain: "swipekey.firebaseapp.com",
+  projectId: "swipekey",
+  storageBucket: "swipekey.firebasestorage.app",
+  messagingSenderId: "885595260047",
+  appId: "1:885595260047:web:94106d03e19a59ab34dcfa",
+  measurementId: "G-6M160T76RL"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// Save tester feedback
+async function saveFeedback(feedbackText) {
+  try {
+    await addDoc(collection(db, "tester_feedback"), {
+      text: feedbackText,
+      timestamp: new Date()
+    });
+    console.log("Feedback saved!");
+  } catch (e) {
+    console.error("Error saving: ", e);
+  }
+}
+
+saveFeedback("Test");
+
 const textInput = document.getElementById('text-input');
 const bottomToolbar = document.getElementById('bottom-toolbar');
 const indicator = document.getElementById('keyboard-indicator');
