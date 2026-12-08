@@ -1,11 +1,6 @@
-// Import the functions you need from the SDKs you need
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
 import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
 
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
   apiKey: "AIzaSyAuhWKyP-gh740ICW9DjmWCa2koOjV5sCo",
   authDomain: "swipekey.firebaseapp.com",
@@ -13,199 +8,427 @@ const firebaseConfig = {
   storageBucket: "swipekey.firebasestorage.app",
   messagingSenderId: "885595260047",
   appId: "1:885595260047:web:94106d03e19a59ab34dcfa",
-  measurementId: "G-6M160T76RL"
+  measurementId: "G-6M160T76RF"
 };
 
-// Initialize Firebase
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
-// Save tester feedback
-async function saveFeedback(feedbackText) {
+async function saveData(collectionName, data) {
   try {
-    await addDoc(collection(db, "tester_feedback"), {
-      text: feedbackText,
-      timestamp: new Date()
-    });
-    console.log("Feedback saved!");
+    await addDoc(collection(db, collectionName), data);
+    console.log("Data successfully saved to collection:", collectionName);
   } catch (e) {
-    console.error("Error saving: ", e);
+    console.error("Error saving data: ", e);
   }
 }
 
-saveFeedback("Test");
+let threshold = 37.8;
+let condition = "37";
+let trialType = "prac";
+let currentPage = 1;
+let activeField = null;
+let internalClipboard = "";
+let participantId = null;
 
-const textInput = document.getElementById('text-input');
-const bottomToolbar = document.getElementById('bottom-toolbar');
-const indicator = document.getElementById('keyboard-indicator');
-const appContainer = document.getElementById('app-container');
-const swipeKey = document.getElementById('swipe-trigger-key');
+const data = {
+  participant_id: null,
+  gender: "",
+  age_group: "",
+  handedness: "",
+  first_mobile: "",
+  exp: "",
+  addon: "",
+  addonTxt: "",
+  textTime: "",
+  sus: null,
+  qa1: "",
+  qa2: ""
+};
 
-let startX = 0;
-let startY = 0;
-const threshold = 20;
-let currentAction = null;
-let isFocused = false;
-let internalClipboard = ''; // Mock clipboard for iOS fallback
-let cachedSelectionStart = 0;
-let cachedSelectionEnd = 0;
+const taskState = {
+  1: { running: false, startTime: null, elapsed: 0, trialStart: null, actionCount: 0, actionChain: [], completed: new Set(), lastActionTime: null },
+  2: { running: false, startTime: null, elapsed: 0, trialStart: null, actionCount: 0, actionChain: [], completed: new Set(), lastActionTime: null }
+};
 
-// Prevent pinch-zoom gestures on iOS Safari
-document.addEventListener('gesturestart', (e) => e.preventDefault());
-document.addEventListener('gesturechange', (e) => e.preventDefault());
+const bottomToolbar = document.getElementById("bottom-toolbar");
+const swipeKey = document.getElementById("swipe-trigger-key");
+const swipeLabel = document.getElementById("swipe-label");
+const menuPopup = document.getElementById("menu-popup");
 
-// Track selection changes to preserve cursor position when focus shifts
-textInput.addEventListener('selectionchange', () => {
-    if (document.activeElement === textInput) {
-        cachedSelectionStart = textInput.selectionStart;
-        cachedSelectionEnd = textInput.selectionEnd;
-    }
-});
+document.addEventListener("gesturestart", (event) => event.preventDefault());
+document.addEventListener("gesturechange", (event) => event.preventDefault());
 
-['keyup', 'click', 'input'].forEach(evt => {
-    textInput.addEventListener(evt, () => {
-        cachedSelectionStart = textInput.selectionStart;
-        cachedSelectionEnd = textInput.selectionEnd;
-    });
-});
-
-// Neutralize WebKit native auto-scroll shift on focus
-function resetScrollPosition() {
-    window.scrollTo(0, 0);
-    document.body.scrollTop = 0;
+function showPage(pageNumber) {
+  document.querySelectorAll(".page").forEach((page) => page.classList.remove("active"));
+  const page = document.querySelector(`[data-page="${pageNumber}"]`);
+  if (page) page.classList.add("active");
+  currentPage = pageNumber;
+  menuPopup.classList.remove("visible");
+  bottomToolbar.classList.toggle("visible",
+    condition !== "menu" && (pageNumber === 3 || pageNumber === 4 || pageNumber === 5));
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 }
 
-window.addEventListener('scroll', resetScrollPosition);
-document.body.addEventListener('scroll', resetScrollPosition);
+document.querySelectorAll("[data-go]").forEach((button) => {
+  button.addEventListener("click", () => showPage(Number(button.dataset.go)));
+});
 
-function updateLayoutAndToolbar() {
-    resetScrollPosition();
-    if (!window.visualViewport) return;
-    const vv = window.visualViewport;
+const susLabels = [
+  "我認為我會經常使用這個系統。",
+  "我認為這個系統過於複雜。",
+  "我認為這個系統很容易使用。",
+  "我認為使用這個系統需要技術支援。",
+  "我認為這個系統的各項功能整合得很好。",
+  "我認為這個系統有很多不一致之處。",
+  "我想大多數人能快速學會使用這個系統。",
+  "我認為這個系統很繁瑣。",
+  "我使用這個系統時感到很有信心。",
+  "我需要先學習很多內容才能使用這個系統。"
+];
 
-    // Match container dimensions precisely to the visual viewport
-    appContainer.style.height = vv.height + 'px';
-    appContainer.style.top = vv.offsetTop + 'px';
-    appContainer.style.left = vv.offsetLeft + 'px';
+const susContainer = document.getElementById("sus-questions");
+susLabels.forEach((label, index) => {
+  const question = document.createElement("div");
+  question.className = "sus-question";
+  question.innerHTML = `<p>${index + 1}. ${label}</p>` +
+    [1, 2, 3, 4, 5].map((value) =>
+      `<label><input type="radio" name="sus-${index}" value="${value}" required><span>${value}</span></label>`
+    ).join("");
+  susContainer.appendChild(question);
+});
 
-    const keyboardHeight = window.innerHeight - vv.height;
+document.getElementById("pre-questionnaire").addEventListener("submit", (event) => {
+  event.preventDefault();
+  participantId = Date.now();
+  data.participant_id = participantId;
+  data.gender = document.querySelector('input[name="gender"]:checked')?.value || "";
+  data.age_group = document.getElementById("age-group").value;
+  data.handedness = document.querySelector('input[name="handedness"]:checked')?.value || "";
+  data.first_mobile = document.getElementById("first-mobile").value;
+  data.exp = document.getElementById("experience").value;
+  data.addon = document.querySelector('input[name="addon"]:checked')?.value || "";
+  data.addonTxt = document.getElementById("addon-text").value;
+  data.textTime = document.getElementById("text-time").value;
+  document.body.classList.toggle("left-handed", data.handedness === "left");
+  showPage(3);
+});
 
-    if (isFocused) {
-        bottomToolbar.classList.add('visible');
-        
-        // Pin toolbar directly to the bottom of the visual viewport (above the keyboard)
-        const toolbarTop = vv.offsetTop + vv.height - bottomToolbar.offsetHeight;
-        bottomToolbar.style.top = toolbarTop + 'px';
-        bottomToolbar.style.left = vv.offsetLeft + 'px';
-        bottomToolbar.style.width = vv.width + 'px';
+function syncConditionButtons() {
+  document.querySelectorAll("#condition-button, .condition-button").forEach((button) => {
+    button.textContent = condition;
+  });
+  bottomToolbar.classList.toggle("visible", condition !== "menu" &&
+    (currentPage === 3 || currentPage === 4 || currentPage === 5));
+}
 
-        if (keyboardHeight > 50) {
-            indicator.classList.add('active');
-            indicator.textContent = `Keyboard Active (${Math.round(keyboardHeight)}px)`;
-        } else {
-            indicator.classList.add('active');
-            indicator.textContent = 'Focus Mode (Desktop/No KB)';
-        }
+document.querySelectorAll("#condition-button, .condition-button").forEach((button) => {
+  button.addEventListener("click", () => {
+    if (condition === "37") {
+      condition = "22";
+      threshold = 22;
+    } else if (condition === "22") {
+      condition = "menu";
+      threshold = null;
     } else {
-        bottomToolbar.classList.remove('visible');
-        indicator.classList.remove('active');
-        indicator.textContent = 'Keyboard Status: Closed';
+      condition = "37";
+      threshold = 37.8;
     }
+    syncConditionButtons();
+  });
+});
+
+function syncTrialButtons() {
+  document.querySelectorAll("#trial-button, .trial-button").forEach((button) => {
+    button.textContent = trialType === "prac" ? "prac" : "test";
+  });
 }
 
-if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', updateLayoutAndToolbar);
-    window.visualViewport.addEventListener('scroll', updateLayoutAndToolbar);
+document.querySelectorAll("#trial-button, .trial-button").forEach((button) => {
+  button.addEventListener("click", () => {
+    trialType = trialType === "prac" ? "test" : "prac";
+    syncTrialButtons();
+  });
+});
+
+function getTaskNumber() {
+  return currentPage === 3 ? 1 : 2;
 }
 
-textInput.addEventListener('focus', () => {
-    isFocused = true;
-    updateLayoutAndToolbar();
-    let frames = 0;
-    function poll() {
-        updateLayoutAndToolbar();
-        resetScrollPosition();
-        frames++;
-        if (frames < 30 && isFocused) requestAnimationFrame(poll);
+function resetTask(taskNumber) {
+  const state = taskState[taskNumber];
+  state.running = false;
+  state.startTime = null;
+  state.elapsed = 0;
+  state.trialStart = null;
+  state.actionCount = 0;
+  state.actionChain = [];
+  state.completed.clear();
+  state.lastActionTime = null;
+
+  document.querySelectorAll(`.answer-field[data-task="${taskNumber}"], .paste-field[data-task="${taskNumber}"]`).forEach((field) => {
+    if (taskNumber === 1) {
+      field.value = ["不應", "妒英", "大於"][Number(field.dataset.row)];
+    } else {
+      field.value = "";
     }
-    requestAnimationFrame(poll);
-});
+    field.readOnly = true;
+  });
+  document.querySelectorAll(taskNumber === 1 ? "#timer-task1" : ".timer-task2").forEach((display) => {
+    display.textContent = "00:00.0";
+  });
+  syncTimerButtons();
+}
 
-textInput.addEventListener('blur', () => {
-    setTimeout(() => {
-        if (document.activeElement !== textInput) {
-            isFocused = false;
-            updateLayoutAndToolbar();
-        }
-    }, 200);
-});
+function startTask(taskNumber) {
+  const state = taskState[taskNumber];
+  const now = Date.now();
+  state.running = true;
+  state.startTime = now;
+  state.trialStart = now;
+  state.lastActionTime = now;
+  document.querySelectorAll(`.answer-field[data-task="${taskNumber}"], .paste-field[data-task="${taskNumber}"]`).forEach((field) => {
+    field.readOnly = false;
+  });
+  setTaskLogKey(taskNumber, "start", "time", now);
+  syncTimerButtons();
+}
 
-// Pointer event listeners for 3-way directional swipe detection
-swipeKey.addEventListener('pointerdown', (e) => {
-    startX = e.clientX;
-    startY = e.clientY;
-    swipeKey.setPointerCapture(e.pointerId);
-    currentAction = null;
-});
+function setTaskLogKey(taskNumber, stage, type, value) {
+  if (!participantId) return;
+  const mode = condition === "37" || condition === "22" ? condition : "menu";
+  data[`${mode}_task${taskNumber}_${trialType}_${stage}_${type}`] = value;
+}
 
-swipeKey.addEventListener('pointermove', (e) => {
-    if (startX === 0 && startY === 0) return;
+function syncTimerButtons() {
+  [1, 2].forEach((taskNumber) => {
+    const running = taskState[taskNumber].running;
+    document.querySelectorAll(taskNumber === 1 ? "#timer-button" : ".timer-button").forEach((button) => {
+      if (taskNumber === getTaskNumber()) {
+        button.textContent = running ? "重置" : "開始";
+        button.classList.toggle("timer-running", running);
+      }
+    });
+  });
+}
 
-    const deltaX = e.clientX - startX;
-    const deltaY = e.clientY - startY;
-    const distance = Math.hypot(deltaX, deltaY);
-
-    swipeKey.classList.remove('swiping-top', 'swiping-bottom', 'swiping-left');
-    currentAction = null;
-
-    if (distance > threshold) {
-        const angle = Math.atan2(deltaY, deltaX) * (180 / Math.PI);
-
-        if (angle > -150 && angle < -30) {
-            currentAction = 'copy';
-            swipeKey.classList.add('swiping-top');
-        } else if (angle > 30 && angle < 150) {
-            currentAction = 'paste';
-            swipeKey.classList.add('swiping-bottom');
-        } else {
-            currentAction = 'selectAll';
-            swipeKey.classList.add('swiping-left');
-        }
+document.querySelectorAll("#timer-button, .timer-button").forEach((button) => {
+  button.addEventListener("click", () => {
+    const taskNumber = getTaskNumber();
+    if (taskState[taskNumber].running) {
+      resetTask(taskNumber);
+    } else {
+      startTask(taskNumber);
     }
+  });
 });
 
-swipeKey.addEventListener('pointerup', () => {
-    if (currentAction) {
-        executeAction(currentAction);
-    }
+setInterval(() => {
+  [1, 2].forEach((taskNumber) => {
+    const state = taskState[taskNumber];
+    if (!state.running) return;
+    const elapsed = Date.now() - state.startTime;
+    const minutes = Math.floor(elapsed / 60000);
+    const seconds = Math.floor((elapsed % 60000) / 1000);
+    const tenths = Math.floor((elapsed % 1000) / 100);
+    const text = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}.${tenths}`;
+    document.querySelectorAll(taskNumber === 1 ? "#timer-task1" : ".timer-task2").forEach((display) => {
+      display.textContent = text;
+    });
+  });
+}, 100);
 
-    startX = 0;
-    startY = 0;
-    currentAction = null;
-    swipeKey.classList.remove('swiping-top', 'swiping-bottom', 'swiping-left');
+let pointerStartX = 0;
+let pointerStartY = 0;
+let pointerMoved = false;
+let currentAction = null;
+
+swipeKey.addEventListener("pointerdown", (event) => {
+  if (condition === "menu") return;
+  pointerStartX = event.clientX;
+  pointerStartY = event.clientY;
+  pointerMoved = false;
+  currentAction = null;
+  swipeKey.setPointerCapture(event.pointerId);
 });
 
-function insertTextAtCursor(text) {
-    const start = cachedSelectionStart;
-    const end = cachedSelectionEnd;
-    textInput.value = textInput.value.substring(0, start) + text + textInput.value.substring(end);
-    textInput.setSelectionRange(start + text.length, start + text.length);
+swipeKey.addEventListener("pointermove", (event) => {
+  if (condition === "menu" || (!pointerStartX && !pointerStartY)) return;
+  const deltaX = event.clientX - pointerStartX;
+  const deltaY = event.clientY - pointerStartY;
+  const distance = Math.hypot(deltaX, deltaY);
+  if (distance > 2) pointerMoved = true;
+  swipeKey.classList.remove("swiping-top", "swiping-bottom", "swiping-left");
+  swipeLabel.textContent = "Swipe";
+  currentAction = null;
+  if (distance <= threshold) return;
+  const angle = Math.atan2(deltaY, deltaX) * (180 / Math.PI);
+  if (angle > -150 && angle < -30) {
+    currentAction = "copy";
+    swipeLabel.textContent = "複製";
+    swipeKey.classList.add("swiping-top");
+  } else if (angle > 30 && angle < 150) {
+    currentAction = "paste";
+    swipeLabel.textContent = "貼上";
+    swipeKey.classList.add("swiping-bottom");
+  } else {
+    currentAction = "selectAll";
+    swipeLabel.textContent = "全選";
+    swipeKey.classList.add("swiping-left");
+  }
+});
+
+swipeKey.addEventListener("pointerup", () => {
+  if (condition !== "menu" && pointerMoved) {
+    const taskNumber = getTaskNumber();
+    taskState[taskNumber].actionCount += 1;
+  }
+  if (currentAction) executeAction(currentAction);
+  pointerStartX = 0;
+  pointerStartY = 0;
+  pointerMoved = false;
+  currentAction = null;
+  swipeKey.classList.remove("swiping-top", "swiping-bottom", "swiping-left");
+  setTimeout(() => { swipeLabel.textContent = "SwipeKey"; }, 500);
+});
+
+function logAction(actionType) {
+  if (condition === "menu") return;
+  const taskNumber = getTaskNumber();
+  const state = taskState[taskNumber];
+  const now = Date.now();
+  const timeTaken = now - state.lastActionTime;
+  state.actionChain.push({ actionType, timeTakenMs: timeTaken, now });
+  state.lastActionTime = now;
+  setTaskLogKey(taskNumber, "action", "count", state.actionCount);
 }
 
 function executeAction(action) {
-    textInput.focus();
+  if (!activeField) {
+    activeField = document.querySelector(".page.active textarea:not([readonly])");
+  }
+  if (!activeField) return;
 
-    if (action === 'selectAll') {
-        textInput.select();
-    } else if (action === 'copy') {
-        const selectedText = textInput.value.substring(cachedSelectionStart, cachedSelectionEnd);
-        if (selectedText) {
-            internalClipboard = selectedText;
-            navigator.clipboard.writeText(selectedText).catch(err => {
-                console.error('Async Clipboard write failed: ', err);
-            });
-        }
-    } else if (action === 'paste') {
-        insertTextAtCursor(internalClipboard);
+  if (action === "selectAll") {
+    activeField.focus();
+    activeField.select();
+  } else if (action === "copy") {
+    let selected = "";
+    if (activeField) {
+      const start = activeField.selectionStart;
+      const end = activeField.selectionEnd;
+      if (typeof start === "number" && typeof end === "number" && start !== end) {
+        selected = activeField.value.substring(start, end);
+      }
     }
+    if (!selected) {
+      selected = window.getSelection()?.toString() || "";
+    }
+    if (selected) {
+      internalClipboard = selected;
+      navigator.clipboard?.writeText(selected).catch(() => {});
+    }
+  } else if (action === "paste") {
+    activeField.focus();
+    const start = activeField.selectionStart;
+    const end = activeField.selectionEnd;
+    activeField.setRangeText(internalClipboard, start, end, "end");
+    activeField.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  logAction(action);
+  swipeLabel.textContent = action === "copy" ? "複製" : action === "paste" ? "貼上" : "全選";
 }
+
+document.querySelectorAll("textarea").forEach((field) => {
+  field.addEventListener("focus", () => { activeField = field; });
+  field.addEventListener("contextmenu", (event) => {
+    if (condition !== "menu") return;
+    event.preventDefault();
+    activeField = field;
+    menuPopup.style.left = `${Math.min(event.clientX, window.innerWidth - 220)}px`;
+    menuPopup.style.top = `${Math.max(8, event.clientY - 50)}px`;
+    menuPopup.classList.add("visible");
+  });
+  field.addEventListener("input", () => checkCompletion(field));
+});
+
+menuPopup.addEventListener("click", (event) => {
+  const action = event.target.dataset.menuAction;
+  if (!action) return;
+  executeAction(action);
+  menuPopup.classList.remove("visible");
+});
+
+function checkCompletion(field) {
+  if (!field.dataset.task) return;
+  const taskNumber = Number(field.dataset.task);
+  const state = taskState[taskNumber];
+  if (!state.running) return;
+  const rowIndex = Number(field.dataset.row);
+  let expected;
+  let startText = "";
+
+  if (taskNumber === 1) {
+    expected = field.dataset.answer;
+  } else {
+    const sourceFields = [...document.querySelectorAll(".copy-source")];
+    expected = sourceFields[rowIndex]?.value || "";
+  }
+
+  if (field.value !== expected || state.completed.has(rowIndex)) return;
+  state.completed.add(rowIndex);
+  const endTime = Date.now();
+  const startTime = state.trialStart;
+  const duration = endTime - startTime;
+  const stage = `trial${rowIndex + 1}`;
+
+  setTaskLogKey(taskNumber, stage, "time", endTime);
+  setTaskLogKey(taskNumber, stage, "count", state.actionCount);
+
+  const condition1 = condition === "menu" ? "menu" : "swipe";
+  const condition2 = condition === "menu" ? "" : condition;
+  const taskDescription = taskNumber === 1
+    ? "複製左側的文字，並貼在右側的文字的中間，使左側成為完整的四字成語。"
+    : "從第四頁複製一個文字方塊中的文字，並貼上至第五頁中相應位置的文字方塊。";
+  const denominator = taskNumber === 1 ? 2 : 3;
+
+  const trialRecord = {
+    participant_id: participantId,
+    technique: "SwipeKey",
+    condition_1: condition1,
+    condition_2: condition2,
+    trial_no: rowIndex + 1,
+    block_no: taskNumber,
+    task_description: taskDescription,
+    user_response: field.value,
+    trial_start_time: startText ? startText : startTime,
+    trial_end_time: endTime,
+    trial_duration_ms: duration,
+    accuracy: condition === "menu" ? 0 : denominator / state.actionCount,
+    action_chain: [...state.actionChain]
+  };
+
+  saveData("trial", trialRecord);
+  state.trialStart = endTime;
+  state.lastActionTime = endTime;
+}
+
+document.getElementById("post-questionnaire").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const values = susLabels.map((_, index) => {
+    return Number(document.querySelector(`input[name="sus-${index}"]:checked`)?.value);
+  });
+  if (values.some((value) => !value)) {
+    alert("請完成所有 SUS 題目。");
+    return;
+  }
+  let susRaw = 0;
+  values.forEach((value, index) => {
+    susRaw += index % 2 === 0 ? value - 1 : 5 - value;
+  });
+  data.sus = susRaw * 2.5;
+  data.qa1 = document.getElementById("qa1").value || "";
+  data.qa2 = document.getElementById("qa2").value || "";
+  saveData("participant", { ...data });
+  showPage(7);
+});
