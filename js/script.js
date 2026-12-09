@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAuhWKyP-gh740ICW9DjmWCa2koOjV5sCo",
@@ -11,27 +11,15 @@ const firebaseConfig = {
   measurementId: "G-6M160T76RF"
 };
 
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-
-async function saveData(collectionName, data) {
-  try {
-    await addDoc(collection(db, collectionName), data);
-    console.log("Data successfully saved to collection:", collectionName);
-  } catch (e) {
-    console.error("Error saving data: ", e);
-  }
-}
-
 let threshold = 37.8;
-let condition = "37";
+let condition = "37.8";
 let trialType = "prac";
 let currentPage = 1;
 let activeField = null;
 let internalClipboard = "";
 let participantId = null;
 
-const data = {
+const userData = {
   participant_id: null,
   gender: "",
   age_group: "",
@@ -46,6 +34,24 @@ const data = {
   qa2: ""
 };
 
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+async function saveData(collectionName, data) {
+  let docName = "";
+    if (collectionName == "trial")
+      docName = `${participantId}_${data.condition_1}${data.condition_2}`
+        + `_${data.block_no}_${data.trial_no}`;
+    else
+      docName = participantId.toString();
+  try {
+    await setDoc(doc(db, collectionName, docName), data);
+    console.log("Data successfully saved to collection:", collectionName);
+  } catch (e) {
+    console.error("Error saving data: ", e);
+  }
+}
+
 const taskState = {
   1: { running: false, startTime: null, elapsed: 0, trialStart: null, actionCount: 0, actionChain: [], completed: new Set(), lastActionTime: null },
   2: { running: false, startTime: null, elapsed: 0, trialStart: null, actionCount: 0, actionChain: [], completed: new Set(), lastActionTime: null }
@@ -55,6 +61,22 @@ const bottomToolbar = document.getElementById("bottom-toolbar");
 const swipeKey = document.getElementById("swipe-trigger-key");
 const swipeLabel = document.getElementById("swipe-label");
 const menuPopup = document.getElementById("menu-popup");
+
+function updateKeyboardInset() {
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+
+  const inset = window.innerHeight - viewport.height - viewport.offsetTop;
+  const keyboardInset = inset > 120 ? inset : 0;
+  document.documentElement.style.setProperty("--keyboard-inset", `${keyboardInset}px`);
+}
+
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", updateKeyboardInset);
+  window.visualViewport.addEventListener("scroll", updateKeyboardInset);
+  window.addEventListener("resize", updateKeyboardInset);
+  updateKeyboardInset();
+}
 
 document.addEventListener("gesturestart", (event) => event.preventDefault());
 document.addEventListener("gesturechange", (event) => event.preventDefault());
@@ -101,16 +123,17 @@ susLabels.forEach((label, index) => {
 document.getElementById("pre-questionnaire").addEventListener("submit", (event) => {
   event.preventDefault();
   participantId = Date.now();
-  data.participant_id = participantId;
-  data.gender = document.querySelector('input[name="gender"]:checked')?.value || "";
-  data.age_group = document.getElementById("age-group").value;
-  data.handedness = document.querySelector('input[name="handedness"]:checked')?.value || "";
-  data.first_mobile = document.getElementById("first-mobile").value;
-  data.exp = document.getElementById("experience").value;
-  data.addon = document.querySelector('input[name="addon"]:checked')?.value || "";
-  data.addonTxt = document.getElementById("addon-text").value;
-  data.textTime = document.getElementById("text-time").value;
-  document.body.classList.toggle("left-handed", data.handedness === "left");
+  userData.participant_id = participantId;
+  userData.gender = document.querySelector('input[name="gender"]:checked')?.value || "";
+  userData.age_group = document.getElementById("age-group").value;
+  userData.handedness = document.querySelector('input[name="handedness"]:checked')?.value || "";
+  userData.first_mobile = document.getElementById("first-mobile").value;
+  userData.exp = document.getElementById("experience").value;
+  userData.addon = document.querySelector('input[name="addon"]:checked')?.value || "";
+  userData.addonTxt = document.getElementById("addon-text").value;
+  userData.textTime = document.getElementById("text-time").value;
+  userData.startTime = new Date();
+  document.body.classList.toggle("left-handed", userData.handedness === "left");
   showPage(3);
 });
 
@@ -124,14 +147,14 @@ function syncConditionButtons() {
 
 document.querySelectorAll("#condition-button, .condition-button").forEach((button) => {
   button.addEventListener("click", () => {
-    if (condition === "37") {
+    if (condition === "37.8") {
       condition = "22";
       threshold = 22;
     } else if (condition === "22") {
       condition = "menu";
       threshold = null;
     } else {
-      condition = "37";
+      condition = "37.8";
       threshold = 37.8;
     }
     syncConditionButtons();
@@ -140,7 +163,7 @@ document.querySelectorAll("#condition-button, .condition-button").forEach((butto
 
 function syncTrialButtons() {
   document.querySelectorAll("#trial-button, .trial-button").forEach((button) => {
-    button.textContent = trialType === "prac" ? "prac" : "test";
+    button.textContent = trialType === "prac" ? "練習" : "測試";
   });
 }
 
@@ -168,7 +191,7 @@ function resetTask(taskNumber) {
 
   document.querySelectorAll(`.answer-field[data-task="${taskNumber}"], .paste-field[data-task="${taskNumber}"]`).forEach((field) => {
     if (taskNumber === 1) {
-      field.value = ["不應", "妒英", "大於"][Number(field.dataset.row)];
+      field.value = ["供求", "天才", "功過"][Number(field.dataset.row)];
     } else {
       field.value = "";
     }
@@ -196,8 +219,8 @@ function startTask(taskNumber) {
 
 function setTaskLogKey(taskNumber, stage, type, value) {
   if (!participantId) return;
-  const mode = condition === "37" || condition === "22" ? condition : "menu";
-  data[`${mode}_task${taskNumber}_${trialType}_${stage}_${type}`] = value;
+  const mode = condition === "37.8" || condition === "22" ? condition : "menu";
+  userData[`${mode}_task${taskNumber}_${trialType}_${stage}_${type}`] = value;
 }
 
 function syncTimerButtons() {
@@ -289,7 +312,7 @@ swipeKey.addEventListener("pointerup", () => {
   pointerMoved = false;
   currentAction = null;
   swipeKey.classList.remove("swiping-top", "swiping-bottom", "swiping-left");
-  setTimeout(() => { swipeLabel.textContent = "SwipeKey"; }, 500);
+  setTimeout(() => { swipeLabel.textContent = "Swipe"; }, 500);
 });
 
 function logAction(actionType) {
@@ -366,7 +389,6 @@ function checkCompletion(field) {
   if (!state.running) return;
   const rowIndex = Number(field.dataset.row);
   let expected;
-  let startText = "";
 
   if (taskNumber === 1) {
     expected = field.dataset.answer;
@@ -401,11 +423,12 @@ function checkCompletion(field) {
     block_no: taskNumber,
     task_description: taskDescription,
     user_response: field.value,
-    trial_start_time: startText ? startText : startTime,
-    trial_end_time: endTime,
+    trial_start_time: new Date(startTime),
+    trial_end_time: new Date(endTime),
     trial_duration_ms: duration,
     accuracy: condition === "menu" ? 0 : denominator / state.actionCount,
-    action_chain: [...state.actionChain]
+    action_chain: [...state.actionChain],
+    trial_type: trialType
   };
 
   saveData("trial", trialRecord);
@@ -426,9 +449,10 @@ document.getElementById("post-questionnaire").addEventListener("submit", (event)
   values.forEach((value, index) => {
     susRaw += index % 2 === 0 ? value - 1 : 5 - value;
   });
-  data.sus = susRaw * 2.5;
-  data.qa1 = document.getElementById("qa1").value || "";
-  data.qa2 = document.getElementById("qa2").value || "";
-  saveData("participant", { ...data });
+  userData.sus = susRaw * 2.5;
+  userData.qa1 = document.getElementById("qa1").value || "";
+  userData.qa2 = document.getElementById("qa2").value || "";
+  userData.endTime = new Date();
+  saveData("participant", { ...userData });
   showPage(7);
 });
