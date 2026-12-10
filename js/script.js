@@ -14,6 +14,7 @@ const firebaseConfig = {
 let threshold = 37.8;
 let condition = "37.8";
 let trialType = "prac";
+let blockNumber = 1;
 let currentPage = 1;
 let activeField = null;
 let internalClipboard = "";
@@ -53,8 +54,8 @@ async function saveData(collectionName, data) {
 }
 
 const taskState = {
-  1: { running: false, startTime: null, elapsed: 0, trialStart: null, actionCount: 0, actionChain: [], completed: new Set(), lastActionTime: null },
-  2: { running: false, startTime: null, elapsed: 0, trialStart: null, actionCount: 0, actionChain: [], completed: new Set(), lastActionTime: null }
+  1: { running: false, timerButtonState: "start", startTime: null, elapsed: 0, trialStart: null, actionCount: 0, actionChain: [], completed: new Set(), lastActionTime: null },
+  2: { running: false, timerButtonState: "start", startTime: null, elapsed: 0, trialStart: null, actionCount: 0, actionChain: [], completed: new Set(), lastActionTime: null }
 };
 
 const bottomToolbar = document.getElementById("bottom-toolbar");
@@ -87,6 +88,7 @@ function showPage(pageNumber) {
   if (page) page.classList.add("active");
   currentPage = pageNumber;
   menuPopup.classList.remove("visible");
+  syncTimerButtons();
   bottomToolbar.classList.toggle("visible",
     condition !== "menu" && (pageNumber === 3 || pageNumber === 4 || pageNumber === 5));
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -130,9 +132,9 @@ document.getElementById("pre-questionnaire").addEventListener("submit", (event) 
   userData.first_mobile = document.getElementById("first-mobile").value;
   userData.exp = document.getElementById("experience").value;
   userData.addon = document.querySelector('input[name="addon"]:checked')?.value || "";
-  userData.addonTxt = document.getElementById("addon-text").value;
-  userData.textTime = document.getElementById("text-time").value;
-  userData.startTime = new Date();
+  userData.addon_name = document.getElementById("addon-text").value;
+  userData.text_time = document.getElementById("text-time").value;
+  userData.start_time = new Date();
   document.body.classList.toggle("left-handed", userData.handedness === "left");
   showPage(3);
 });
@@ -178,9 +180,24 @@ function getTaskNumber() {
   return currentPage === 3 ? 1 : 2;
 }
 
+function syncBlockButtons() {
+  document.querySelectorAll(".block-button").forEach((button) => {
+    button.textContent = `區塊 ${blockNumber}`;
+    button.setAttribute("aria-label", `切換區塊編號，目前區塊 ${blockNumber}`);
+  });
+}
+
+document.querySelectorAll(".block-button").forEach((button) => {
+  button.addEventListener("click", () => {
+    blockNumber = blockNumber === 1 ? 2 : 1;
+    syncBlockButtons();
+  });
+});
+
 function resetTask(taskNumber) {
   const state = taskState[taskNumber];
   state.running = false;
+  state.timerButtonState = "start";
   state.startTime = null;
   state.elapsed = 0;
   state.trialStart = null;
@@ -207,6 +224,7 @@ function startTask(taskNumber) {
   const state = taskState[taskNumber];
   const now = Date.now();
   state.running = true;
+  state.timerButtonState = "stop";
   state.startTime = now;
   state.trialStart = now;
   state.lastActionTime = now;
@@ -217,6 +235,18 @@ function startTask(taskNumber) {
   syncTimerButtons();
 }
 
+function stopTask(taskNumber) {
+  const state = taskState[taskNumber];
+  if (!state.running) return;
+
+  state.elapsed += Date.now() - state.startTime;
+  state.running = false;
+  state.timerButtonState = "reset";
+  state.startTime = null;
+  updateTimerDisplay(taskNumber);
+  syncTimerButtons();
+}
+
 function setTaskLogKey(taskNumber, stage, type, value) {
   if (!participantId) return;
   const mode = condition === "37.8" || condition === "22" ? condition : "menu";
@@ -224,41 +254,45 @@ function setTaskLogKey(taskNumber, stage, type, value) {
 }
 
 function syncTimerButtons() {
-  [1, 2].forEach((taskNumber) => {
-    const running = taskState[taskNumber].running;
-    document.querySelectorAll(taskNumber === 1 ? "#timer-button" : ".timer-button").forEach((button) => {
-      if (taskNumber === getTaskNumber()) {
-        button.textContent = running ? "重置" : "開始";
-        button.classList.toggle("timer-running", running);
-      }
-    });
+  document.querySelectorAll("#timer-button, .timer-button").forEach((button) => {
+    const pageNumber = Number(button.closest(".page").dataset.page);
+    const taskNumber = pageNumber === 3 ? 1 : 2;
+    const state = taskState[taskNumber];
+    const labels = { start: "開始", stop: "停止", reset: "重置" };
+    button.textContent = labels[state.timerButtonState];
+    button.classList.remove("timer-start", "timer-stop", "timer-reset");
+    button.classList.add(`timer-${state.timerButtonState}`);
   });
 }
 
 document.querySelectorAll("#timer-button, .timer-button").forEach((button) => {
   button.addEventListener("click", () => {
     const taskNumber = getTaskNumber();
-    if (taskState[taskNumber].running) {
-      resetTask(taskNumber);
-    } else {
+    const state = taskState[taskNumber];
+    if (state.timerButtonState === "start") {
       startTask(taskNumber);
+    } else if (state.timerButtonState === "stop") {
+      stopTask(taskNumber);
+    } else {
+      resetTask(taskNumber);
     }
   });
 });
 
-setInterval(() => {
-  [1, 2].forEach((taskNumber) => {
-    const state = taskState[taskNumber];
-    if (!state.running) return;
-    const elapsed = Date.now() - state.startTime;
-    const minutes = Math.floor(elapsed / 60000);
-    const seconds = Math.floor((elapsed % 60000) / 1000);
-    const tenths = Math.floor((elapsed % 1000) / 100);
-    const text = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}.${tenths}`;
-    document.querySelectorAll(taskNumber === 1 ? "#timer-task1" : ".timer-task2").forEach((display) => {
-      display.textContent = text;
-    });
+function updateTimerDisplay(taskNumber) {
+  const state = taskState[taskNumber];
+  const elapsed = state.elapsed + (state.running ? Date.now() - state.startTime : 0);
+  const minutes = Math.floor(elapsed / 60000);
+  const seconds = Math.floor((elapsed % 60000) / 1000);
+  const tenths = Math.floor((elapsed % 1000) / 100);
+  const text = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}.${tenths}`;
+  document.querySelectorAll(taskNumber === 1 ? "#timer-task1" : ".timer-task2").forEach((display) => {
+    display.textContent = text;
   });
+}
+
+setInterval(() => {
+  [1, 2].forEach(updateTimerDisplay);
 }, 100);
 
 let pointerStartX = 0;
@@ -321,7 +355,7 @@ function logAction(actionType) {
   const state = taskState[taskNumber];
   const now = Date.now();
   const timeTaken = now - state.lastActionTime;
-  state.actionChain.push({ actionType, timeTakenMs: timeTaken, now });
+  state.actionChain.push({ action_type: actionType, time_taken_ms: timeTaken, timestamp: new Date(now) });
   state.lastActionTime = now;
   setTaskLogKey(taskNumber, "action", "count", state.actionCount);
 }
@@ -420,7 +454,7 @@ function checkCompletion(field) {
     condition_1: condition1,
     condition_2: condition2,
     trial_no: rowIndex + 1,
-    block_no: taskNumber,
+    block_no: blockNumber,
     task_description: taskDescription,
     user_response: field.value,
     trial_start_time: new Date(startTime),
@@ -434,6 +468,7 @@ function checkCompletion(field) {
   saveData("trial", trialRecord);
   state.trialStart = endTime;
   state.lastActionTime = endTime;
+  if (state.completed.size === 3) stopTask(taskNumber);
 }
 
 document.getElementById("post-questionnaire").addEventListener("submit", (event) => {
@@ -452,7 +487,7 @@ document.getElementById("post-questionnaire").addEventListener("submit", (event)
   userData.sus = susRaw * 2.5;
   userData.qa1 = document.getElementById("qa1").value || "";
   userData.qa2 = document.getElementById("qa2").value || "";
-  userData.endTime = new Date();
+  userData.end_time = new Date();
   saveData("participant", { ...userData });
   showPage(7);
 });
