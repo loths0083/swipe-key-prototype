@@ -36,26 +36,79 @@ const taskState = {
   2: { running: false, timerButtonState: "start", startTime: null, elapsed: 0, trialStart: null, actionCount: 0, actionChain: [], completed: new Set(), lastActionTime: null }
 };
 
+const appContainer = document.getElementById("app");
 const bottomToolbar = document.getElementById("bottom-toolbar");
 const swipeKey = document.getElementById("swipe-trigger-key");
 const swipeLabel = document.getElementById("swipe-label");
 const menuPopup = document.getElementById("menu-popup");
 
-function updateKeyboardInset() {
+function resetScrollPosition() {
+  if (window.scrollX !== 0 || window.scrollY !== 0) window.scrollTo(0, 0);
+  if (document.body.scrollLeft !== 0 || document.body.scrollTop !== 0) {
+    document.body.scrollLeft = 0;
+    document.body.scrollTop = 0;
+  }
+}
+
+function updateViewportLayout() {
   const viewport = window.visualViewport;
   if (!viewport) return;
 
-  const inset = window.innerHeight - viewport.height - viewport.offsetTop;
-  const keyboardInset = inset > 120 ? inset : 0;
-  document.documentElement.style.setProperty("--keyboard-inset", `${keyboardInset}px`);
+  resetScrollPosition();
+  appContainer.style.width = `${viewport.width}px`;
+  appContainer.style.height = `${viewport.height}px`;
+  appContainer.style.top = `${viewport.offsetTop}px`;
+  appContainer.style.left = `${viewport.offsetLeft}px`;
+
+  const keyboardInset = window.innerHeight - viewport.height - viewport.offsetTop;
+  const navigationGap = keyboardInset > 120 ? 0 : 58;
+  bottomToolbar.style.top =
+    `${viewport.offsetTop + viewport.height - bottomToolbar.offsetHeight - navigationGap}px`;
+  bottomToolbar.style.bottom = "auto";
+  bottomToolbar.style.left = `${viewport.offsetLeft}px`;
+  bottomToolbar.style.width = `${viewport.width}px`;
 }
 
 if (window.visualViewport) {
-  window.visualViewport.addEventListener("resize", updateKeyboardInset);
-  window.visualViewport.addEventListener("scroll", updateKeyboardInset);
-  window.addEventListener("resize", updateKeyboardInset);
-  updateKeyboardInset();
+  window.visualViewport.addEventListener("resize", updateViewportLayout);
+  window.visualViewport.addEventListener("scroll", updateViewportLayout);
+  window.addEventListener("resize", updateViewportLayout);
+  updateViewportLayout();
 }
+
+window.addEventListener("scroll", resetScrollPosition);
+document.body.addEventListener("scroll", resetScrollPosition);
+
+let focusLayoutGeneration = 0;
+function isTextEntry(element) {
+  return element instanceof HTMLTextAreaElement ||
+    (element instanceof HTMLInputElement && element.type === "text");
+}
+
+document.addEventListener("focusin", (event) => {
+  if (!isTextEntry(event.target)) return;
+
+  const generation = ++focusLayoutGeneration;
+  updateViewportLayout();
+  let frames = 0;
+  function pollLayout() {
+    if (generation !== focusLayoutGeneration || !isTextEntry(document.activeElement)) return;
+    resetScrollPosition();
+    updateViewportLayout();
+    frames += 1;
+    if (frames < 30) requestAnimationFrame(pollLayout);
+  }
+  requestAnimationFrame(pollLayout);
+});
+
+document.addEventListener("focusout", () => {
+  setTimeout(() => {
+    if (!isTextEntry(document.activeElement)) {
+      focusLayoutGeneration += 1;
+      updateViewportLayout();
+    }
+  }, 200);
+});
 
 document.addEventListener("gesturestart", (event) => event.preventDefault());
 document.addEventListener("gesturechange", (event) => event.preventDefault());
@@ -70,6 +123,7 @@ function showPage(pageNumber) {
   bottomToolbar.classList.toggle("visible",
     condition !== "menu" && (pageNumber === 3 || pageNumber === 4 || pageNumber === 5));
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  updateViewportLayout();
 }
 
 document.querySelectorAll("[data-go]").forEach((button) => {
@@ -123,6 +177,7 @@ function syncConditionButtons() {
   });
   bottomToolbar.classList.toggle("visible", condition !== "menu" &&
     (currentPage === 3 || currentPage === 4 || currentPage === 5));
+  updateViewportLayout();
 }
 
 document.querySelectorAll("#condition-button, .condition-button").forEach((button) => {
