@@ -20,20 +20,7 @@ let activeField = null;
 let internalClipboard = "";
 let participantId = null;
 
-const userData = {
-  participant_id: null,
-  gender: "",
-  age_group: "",
-  handedness: "",
-  first_mobile: "",
-  exp: "",
-  addon: "",
-  addonTxt: "",
-  textTime: "",
-  sus: null,
-  qa1: "",
-  qa2: ""
-};
+const userData = {};
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
@@ -483,8 +470,9 @@ document.getElementById("post-questionnaire").addEventListener("submit", (event)
   let susRaw = 0;
   values.forEach((value, index) => {
     susRaw += index % 2 === 0 ? value - 1 : 5 - value;
+    userData[`sus_q${index + 1}`] = value;
   });
-  userData.sus = susRaw * 2.5;
+  userData.sus_score = susRaw * 2.5;
   userData.qa1 = document.getElementById("qa1").value || "";
   userData.qa2 = document.getElementById("qa2").value || "";
   userData.end_time = new Date();
