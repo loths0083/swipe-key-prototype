@@ -1,15 +1,9 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
 import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+import { firebaseConfig } from "./firebase.js";
 
-const firebaseConfig = {
-  apiKey: "AIzaSyAuhWKyP-gh740ICW9DjmWCa2koOjV5sCo",
-  authDomain: "swipekey.firebaseapp.com",
-  projectId: "swipekey",
-  storageBucket: "swipekey.firebasestorage.app",
-  messagingSenderId: "885595260047",
-  appId: "1:885595260047:web:94106d03e19a59ab34dcfa",
-  measurementId: "G-6M160T76RF"
-};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
 
 let threshold = 37.8;
 let condition = "37.8";
@@ -21,9 +15,6 @@ let internalClipboard = "";
 let participantId = null;
 
 const userData = {};
-
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
 
 async function saveData(collectionName, data) {
   let docName = "";
