@@ -1,12 +1,16 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+import {
+  getFirestore,
+  doc,
+  setDoc,
+} from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase.js";
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
 let threshold = 37.8;
-let condition = "37.8";
+let condition = "swipe";
 let trialType = "prac";
 let blockNumber = 1;
 let currentPage = 1;
@@ -18,11 +22,11 @@ const userData = {};
 
 async function saveData(collectionName, data) {
   let docName = "";
-    if (collectionName == "trial")
-      docName = `${participantId}_${data.condition_1}${data.condition_2}`
-        + `_${data.block_no}_${data.trial_no}`;
-    else
-      docName = participantId.toString();
+  if (collectionName == "trial")
+    docName =
+      `${participantId}_b${data.block_no}${data.condition}` +
+      `_tk${data.task}_${data.trial_type}_tr${data.trial_no}`;
+  else docName = participantId.toString();
   try {
     await setDoc(doc(db, collectionName, docName), data);
     console.log("Data successfully saved to collection:", collectionName);
@@ -32,15 +36,32 @@ async function saveData(collectionName, data) {
 }
 
 const taskState = {
-  1: { running: false, timerButtonState: "start", startTime: null, elapsed: 0, trialStart: null, actionCount: 0, actionChain: [], completed: new Set(), lastActionTime: null },
-  2: { running: false, timerButtonState: "start", startTime: null, elapsed: 0, trialStart: null, actionCount: 0, actionChain: [], completed: new Set(), lastActionTime: null }
+  1: {
+    running: false,
+    timerButtonState: "start",
+    startTime: null,
+    elapsed: 0,
+    trialStart: null,
+    actionCount: 0,
+    actionChain: [],
+    completed: new Set(),
+    lastActionTime: null,
+  },
+  2: {
+    running: false,
+    timerButtonState: "start",
+    startTime: null,
+    elapsed: 0,
+    trialStart: null,
+    actionCount: 0,
+    actionChain: [],
+    completed: new Set(),
+    lastActionTime: null,
+  },
 };
 
-const appContainer = document.getElementById("app");
-const bottomToolbar = document.getElementById("bottom-toolbar");
 const swipeKey = document.getElementById("swipe-trigger-key");
 const swipeLabel = document.getElementById("swipe-label");
-const menuPopup = document.getElementById("menu-popup");
 
 function resetScrollPosition() {
   if (window.scrollX !== 0 || window.scrollY !== 0) window.scrollTo(0, 0);
@@ -55,18 +76,14 @@ function updateViewportLayout() {
   if (!viewport) return;
 
   resetScrollPosition();
-  appContainer.style.width = `${viewport.width}px`;
-  appContainer.style.height = `${viewport.height}px`;
-  appContainer.style.top = `${viewport.offsetTop}px`;
-  appContainer.style.left = `${viewport.offsetLeft}px`;
 
-  const keyboardInset = window.innerHeight - viewport.height - viewport.offsetTop;
+  const keyboardInset =
+    window.innerHeight - viewport.height - viewport.offsetTop;
   const navigationGap = keyboardInset > 120 ? 0 : 58;
-  bottomToolbar.style.top =
-    `${viewport.offsetTop + viewport.height - bottomToolbar.offsetHeight - navigationGap}px`;
-  bottomToolbar.style.bottom = "auto";
-  bottomToolbar.style.left = `${viewport.offsetLeft}px`;
-  bottomToolbar.style.width = `${viewport.width}px`;
+  swipeKey.style.top = `${viewport.offsetTop + viewport.height - swipeKey.offsetHeight - navigationGap}px`;
+  swipeKey.style.bottom = "auto";
+  swipeKey.style.left = `${viewport.offsetLeft + (document.body.classList.contains("left-handed") ? 18 : viewport.width - swipeKey.offsetWidth - 18)}px`;
+  swipeKey.style.right = "auto";
 }
 
 if (window.visualViewport) {
@@ -81,8 +98,10 @@ document.body.addEventListener("scroll", resetScrollPosition);
 
 let focusLayoutGeneration = 0;
 function isTextEntry(element) {
-  return element instanceof HTMLTextAreaElement ||
-    (element instanceof HTMLInputElement && element.type === "text");
+  return (
+    element instanceof HTMLTextAreaElement ||
+    (element instanceof HTMLInputElement && element.type === "text")
+  );
 }
 
 document.addEventListener("focusin", (event) => {
@@ -92,7 +111,11 @@ document.addEventListener("focusin", (event) => {
   updateViewportLayout();
   let frames = 0;
   function pollLayout() {
-    if (generation !== focusLayoutGeneration || !isTextEntry(document.activeElement)) return;
+    if (
+      generation !== focusLayoutGeneration ||
+      !isTextEntry(document.activeElement)
+    )
+      return;
     resetScrollPosition();
     updateViewportLayout();
     frames += 1;
@@ -114,15 +137,20 @@ document.addEventListener("gesturestart", (event) => event.preventDefault());
 document.addEventListener("gesturechange", (event) => event.preventDefault());
 
 function showPage(pageNumber) {
-  document.querySelectorAll(".page").forEach((page) => page.classList.remove("active"));
+  document
+    .querySelectorAll(".page")
+    .forEach((page) => page.classList.remove("active"));
   const page = document.querySelector(`[data-page="${pageNumber}"]`);
   if (page) page.classList.add("active");
   currentPage = pageNumber;
-  menuPopup.classList.remove("visible");
   syncTimerButtons();
-  bottomToolbar.classList.toggle("visible",
-    condition !== "menu" && (pageNumber === 3 || pageNumber === 4 || pageNumber === 5));
-  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  swipeKey.classList.toggle(
+    "visible",
+    condition !== "menu" &&
+      (pageNumber === 3 || pageNumber === 4 || pageNumber === 5),
+  );
+  if (document.activeElement instanceof HTMLElement)
+    document.activeElement.blur();
   updateViewportLayout();
 }
 
@@ -140,66 +168,82 @@ const susLabels = [
   "我想大多數人能快速學會使用這個系統。",
   "我認為這個系統很繁瑣。",
   "我使用這個系統時感到很有信心。",
-  "我需要先學習很多內容才能使用這個系統。"
+  "我需要先學習很多內容才能使用這個系統。",
 ];
 
 const susContainer = document.getElementById("sus-questions");
 susLabels.forEach((label, index) => {
   const question = document.createElement("div");
   question.className = "sus-question";
-  question.innerHTML = `<p>${index + 1}. ${label}</p>` +
-    [1, 2, 3, 4, 5].map((value) =>
-      `<label><input type="radio" name="sus-${index}" value="${value}" required><span>${value}</span></label>`
-    ).join("");
+  question.innerHTML =
+    `<p>${index + 1}. ${label}</p>` +
+    [1, 2, 3, 4, 5]
+      .map(
+        (value) =>
+          `<label><input type="radio" name="sus-${index}" value="${value}" required><span>${value}</span></label>`,
+      )
+      .join("");
   susContainer.appendChild(question);
 });
 
-document.getElementById("pre-questionnaire").addEventListener("submit", (event) => {
-  event.preventDefault();
-  participantId = Date.now();
-  userData.participant_id = participantId;
-  userData.gender = document.querySelector('input[name="gender"]:checked')?.value || "";
-  userData.age_group = document.getElementById("age-group").value;
-  userData.handedness = document.querySelector('input[name="handedness"]:checked')?.value || "";
-  userData.first_mobile = document.getElementById("first-mobile").value;
-  userData.exp = document.getElementById("experience").value;
-  userData.addon = document.querySelector('input[name="addon"]:checked')?.value || "";
-  userData.addon_name = document.getElementById("addon-text").value;
-  userData.text_time = document.getElementById("text-time").value;
-  userData.start_time = new Date();
-  document.body.classList.toggle("left-handed", userData.handedness === "left");
-  showPage(3);
-});
+document
+  .getElementById("pre-questionnaire")
+  .addEventListener("submit", (event) => {
+    event.preventDefault();
+    participantId = Date.now();
+    userData.participant_id = participantId;
+    userData.gender =
+      document.querySelector('input[name="gender"]:checked')?.value || "";
+    userData.age_group = document.getElementById("age-group").value;
+    userData.handedness =
+      document.querySelector('input[name="handedness"]:checked')?.value || "";
+    userData.first_mobile = document.getElementById("first-mobile").value;
+    userData.exp = document.getElementById("experience").value;
+    userData.addon =
+      document.querySelector('input[name="addon"]:checked')?.value || "";
+    userData.addon_name = document.getElementById("addon-text").value;
+    userData.text_time = document.getElementById("text-time").value;
+    userData.start_time = new Date();
+    document.body.classList.toggle(
+      "left-handed",
+      userData.handedness === "left",
+    );
+    showPage(3);
+  });
 
 function syncConditionButtons() {
-  document.querySelectorAll("#condition-button, .condition-button").forEach((button) => {
-    button.textContent = condition;
-  });
-  bottomToolbar.classList.toggle("visible", condition !== "menu" &&
-    (currentPage === 3 || currentPage === 4 || currentPage === 5));
+  document
+    .querySelectorAll("#condition-button, .condition-button")
+    .forEach((button) => {
+      button.textContent = condition;
+    });
+  swipeKey.classList.toggle(
+    "visible",
+    condition !== "menu" &&
+      (currentPage === 3 || currentPage === 4 || currentPage === 5),
+  );
   updateViewportLayout();
 }
 
-document.querySelectorAll("#condition-button, .condition-button").forEach((button) => {
-  button.addEventListener("click", () => {
-    if (condition === "37.8") {
-      condition = "22";
-      threshold = 22;
-    } else if (condition === "22") {
-      condition = "menu";
-      threshold = null;
-    } else {
-      condition = "37.8";
-      threshold = 37.8;
-    }
-    syncConditionButtons();
+document
+  .querySelectorAll("#condition-button, .condition-button")
+  .forEach((button) => {
+    button.addEventListener("click", () => {
+      if (condition === "swipe") {
+        condition = "menu";
+      } else {
+        condition = "swipe";
+      }
+      syncConditionButtons();
+    });
   });
-});
 
 function syncTrialButtons() {
-  document.querySelectorAll("#trial-button, .trial-button").forEach((button) => {
-    button.textContent = trialType === "prac" ? "練習" : "測試";
-  });
+  document
+    .querySelectorAll("#trial-button, .trial-button")
+    .forEach((button) => {
+      button.textContent = trialType === "prac" ? "練習" : "測試";
+    });
 }
 
 document.querySelectorAll("#trial-button, .trial-button").forEach((button) => {
@@ -239,17 +283,23 @@ function resetTask(taskNumber) {
   state.completed.clear();
   state.lastActionTime = null;
 
-  document.querySelectorAll(`.answer-field[data-task="${taskNumber}"], .paste-field[data-task="${taskNumber}"]`).forEach((field) => {
-    if (taskNumber === 1) {
-      field.value = ["供求", "天才", "功過"][Number(field.dataset.row)];
-    } else {
-      field.value = "";
-    }
-    field.readOnly = true;
-  });
-  document.querySelectorAll(taskNumber === 1 ? "#timer-task1" : ".timer-task2").forEach((display) => {
-    display.textContent = "00:00.0";
-  });
+  document
+    .querySelectorAll(
+      `.answer-field[data-task="${taskNumber}"], .paste-field[data-task="${taskNumber}"]`,
+    )
+    .forEach((field) => {
+      if (taskNumber === 1) {
+        field.value = ["供求", "天才", "功過"][Number(field.dataset.row)];
+      } else {
+        field.value = "";
+      }
+      field.readOnly = true;
+    });
+  document
+    .querySelectorAll(taskNumber === 1 ? "#timer-task1" : ".timer-task2")
+    .forEach((display) => {
+      display.textContent = "00:00.0";
+    });
   syncTimerButtons();
 }
 
@@ -261,10 +311,13 @@ function startTask(taskNumber) {
   state.startTime = now;
   state.trialStart = now;
   state.lastActionTime = now;
-  document.querySelectorAll(`.answer-field[data-task="${taskNumber}"], .paste-field[data-task="${taskNumber}"]`).forEach((field) => {
-    field.readOnly = false;
-  });
-  setTaskLogKey(taskNumber, "start", "time", now);
+  document
+    .querySelectorAll(
+      `.answer-field[data-task="${taskNumber}"], .paste-field[data-task="${taskNumber}"], .copy-source`,
+    )
+    .forEach((field) => {
+      field.readOnly = false;
+    });
   syncTimerButtons();
 }
 
@@ -276,26 +329,31 @@ function stopTask(taskNumber) {
   state.running = false;
   state.timerButtonState = "reset";
   state.startTime = null;
+
+  document
+    .querySelectorAll(
+      `.answer-field[data-task="${taskNumber}"], .paste-field[data-task="${taskNumber}"], .copy-source`,
+    )
+    .forEach((field) => {
+      field.readOnly = true;
+    });
+
   updateTimerDisplay(taskNumber);
   syncTimerButtons();
 }
 
-function setTaskLogKey(taskNumber, stage, type, value) {
-  if (!participantId) return;
-  const mode = condition === "37.8" || condition === "22" ? condition : "menu";
-  userData[`${mode}_task${taskNumber}_${trialType}_${stage}_${type}`] = value;
-}
-
 function syncTimerButtons() {
-  document.querySelectorAll("#timer-button, .timer-button").forEach((button) => {
-    const pageNumber = Number(button.closest(".page").dataset.page);
-    const taskNumber = pageNumber === 3 ? 1 : 2;
-    const state = taskState[taskNumber];
-    const labels = { start: "開始", stop: "停止", reset: "重置" };
-    button.textContent = labels[state.timerButtonState];
-    button.classList.remove("timer-start", "timer-stop", "timer-reset");
-    button.classList.add(`timer-${state.timerButtonState}`);
-  });
+  document
+    .querySelectorAll("#timer-button, .timer-button")
+    .forEach((button) => {
+      const pageNumber = Number(button.closest(".page").dataset.page);
+      const taskNumber = pageNumber === 3 ? 1 : 2;
+      const state = taskState[taskNumber];
+      const labels = { start: "開始", stop: "停止", reset: "重置" };
+      button.textContent = labels[state.timerButtonState];
+      button.classList.remove("timer-start", "timer-stop", "timer-reset");
+      button.classList.add(`timer-${state.timerButtonState}`);
+    });
 }
 
 document.querySelectorAll("#timer-button, .timer-button").forEach((button) => {
@@ -314,14 +372,17 @@ document.querySelectorAll("#timer-button, .timer-button").forEach((button) => {
 
 function updateTimerDisplay(taskNumber) {
   const state = taskState[taskNumber];
-  const elapsed = state.elapsed + (state.running ? Date.now() - state.startTime : 0);
+  const elapsed =
+    state.elapsed + (state.running ? Date.now() - state.startTime : 0);
   const minutes = Math.floor(elapsed / 60000);
   const seconds = Math.floor((elapsed % 60000) / 1000);
   const tenths = Math.floor((elapsed % 1000) / 100);
   const text = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}.${tenths}`;
-  document.querySelectorAll(taskNumber === 1 ? "#timer-task1" : ".timer-task2").forEach((display) => {
-    display.textContent = text;
-  });
+  document
+    .querySelectorAll(taskNumber === 1 ? "#timer-task1" : ".timer-task2")
+    .forEach((display) => {
+      display.textContent = text;
+    });
 }
 
 setInterval(() => {
@@ -379,23 +440,28 @@ swipeKey.addEventListener("pointerup", () => {
   pointerMoved = false;
   currentAction = null;
   swipeKey.classList.remove("swiping-top", "swiping-bottom", "swiping-left");
-  setTimeout(() => { swipeLabel.textContent = "Swipe"; }, 500);
+  setTimeout(() => {
+    swipeLabel.textContent = "Swipe";
+  }, 500);
 });
 
-function logAction(actionType) {
-  if (condition === "menu") return;
-  const taskNumber = getTaskNumber();
+function logAction(actionType, taskNumber = getTaskNumber()) {
   const state = taskState[taskNumber];
   const now = Date.now();
   const timeTaken = now - state.lastActionTime;
-  state.actionChain.push({ action_type: actionType, time_taken_ms: timeTaken, timestamp: new Date(now) });
+  state.actionChain.push({
+    action_type: actionType,
+    time_taken_ms: timeTaken,
+    timestamp: new Date(now),
+  });
   state.lastActionTime = now;
-  setTaskLogKey(taskNumber, "action", "count", state.actionCount);
 }
 
 function executeAction(action) {
   if (!activeField) {
-    activeField = document.querySelector(".page.active textarea:not([readonly])");
+    activeField = document.querySelector(
+      ".page.active textarea:not([readonly])",
+    );
   }
   if (!activeField) return;
 
@@ -407,7 +473,11 @@ function executeAction(action) {
     if (activeField) {
       const start = activeField.selectionStart;
       const end = activeField.selectionEnd;
-      if (typeof start === "number" && typeof end === "number" && start !== end) {
+      if (
+        typeof start === "number" &&
+        typeof end === "number" &&
+        start !== end
+      ) {
         selected = activeField.value.substring(start, end);
       }
     }
@@ -426,27 +496,94 @@ function executeAction(action) {
     activeField.dispatchEvent(new Event("input", { bubbles: true }));
   }
   logAction(action);
-  swipeLabel.textContent = action === "copy" ? "複製" : action === "paste" ? "貼上" : "全選";
+  swipeLabel.textContent =
+    action === "copy" ? "複製" : action === "paste" ? "貼上" : "全選";
 }
 
-document.querySelectorAll("textarea").forEach((field) => {
-  field.addEventListener("focus", () => { activeField = field; });
-  field.addEventListener("contextmenu", (event) => {
-    if (condition !== "menu") return;
-    event.preventDefault();
-    activeField = field;
-    menuPopup.style.left = `${Math.min(event.clientX, window.innerWidth - 220)}px`;
-    menuPopup.style.top = `${Math.max(8, event.clientY - 50)}px`;
-    menuPopup.classList.add("visible");
+function isTaskTextField(field) {
+  return (
+    field instanceof HTMLTextAreaElement &&
+    field.matches(".answer-field, .paste-field, .copy-source")
+  );
+}
+
+function getTaskNumberForField(field) {
+  if (field.matches(".answer-field, .paste-field"))
+    return Number(field.dataset.task);
+  return 2;
+}
+
+function recordNativeMenuAction(actionType, taskNumber) {
+  if (condition !== "menu") return;
+  const state = taskState[taskNumber];
+  if (!state.running) return;
+  state.actionCount += 1;
+  logAction(actionType, taskNumber);
+}
+
+const fullySelectedFields = new WeakSet();
+let lastSelectionField = null;
+document
+  .querySelectorAll(".answer-field, .paste-field, .copy-source")
+  .forEach((field) => {
+    field.addEventListener("focus", () => {
+      activeField = field;
+    });
+    field.addEventListener("blur", () => {
+      fullySelectedFields.delete(field);
+      if (lastSelectionField === field) lastSelectionField = null;
+    });
+    field.addEventListener("copy", () => {
+      recordNativeMenuAction("copy", getTaskNumberForField(field));
+    });
+    if (!field.classList.contains("copy-source")) {
+      field.addEventListener("paste", () => {
+        recordNativeMenuAction("paste", getTaskNumberForField(field));
+      });
+    }
+    field.addEventListener("input", () => checkCompletion(field));
   });
-  field.addEventListener("input", () => checkCompletion(field));
+
+document.addEventListener("copy", (event) => {
+  if (isTaskTextField(event.target)) return;
+  const selection = window.getSelection();
+  const anchor = selection?.anchorNode;
+  const anchorElement =
+    anchor instanceof Element ? anchor : anchor?.parentElement;
+  if (!selection || selection.isCollapsed || !anchorElement?.closest(".source"))
+    return;
+  recordNativeMenuAction("copy", getTaskNumber());
 });
 
-menuPopup.addEventListener("click", (event) => {
-  const action = event.target.dataset.menuAction;
-  if (!action) return;
-  executeAction(action);
-  menuPopup.classList.remove("visible");
+document.addEventListener("selectionchange", () => {
+  if (condition !== "menu") {
+    if (lastSelectionField) fullySelectedFields.delete(lastSelectionField);
+    lastSelectionField = null;
+    return;
+  }
+
+  const field = document.activeElement;
+  if (lastSelectionField && lastSelectionField !== field) {
+    fullySelectedFields.delete(lastSelectionField);
+  }
+  if (!isTaskTextField(field)) {
+    lastSelectionField = null;
+    return;
+  }
+  lastSelectionField = field;
+
+  const isFullySelected =
+    field.value.length > 0 &&
+    field.selectionStart === 0 &&
+    field.selectionEnd === field.value.length;
+  if (!isFullySelected) {
+    fullySelectedFields.delete(field);
+    return;
+  }
+  if (fullySelectedFields.has(field)) return;
+
+  fullySelectedFields.add(field);
+  recordNativeMenuAction("selectAll", getTaskNumberForField(field));
 });
 
 function checkCompletion(field) {
@@ -471,21 +608,16 @@ function checkCompletion(field) {
   const duration = endTime - startTime;
   const stage = `trial${rowIndex + 1}`;
 
-  setTaskLogKey(taskNumber, stage, "time", endTime);
-  setTaskLogKey(taskNumber, stage, "count", state.actionCount);
-
-  const condition1 = condition === "menu" ? "menu" : "swipe";
-  const condition2 = condition === "menu" ? "" : condition;
-  const taskDescription = taskNumber === 1
-    ? "複製左側的文字，並貼在右側的文字的中間，使左側成為完整的四字成語。"
-    : "從第四頁複製一個文字方塊中的文字，並貼上至第五頁中相應位置的文字方塊。";
+  const taskDescription =
+    taskNumber === 1
+      ? "複製左側的文字，並貼在右側的文字的中間，使左側成為完整的四字成語。"
+      : "從第四頁複製一個文字方塊中的文字，並貼上至第五頁中相應位置的文字方塊。";
   const denominator = taskNumber === 1 ? 2 : 3;
 
   const trialRecord = {
     participant_id: participantId,
     technique: "SwipeKey",
-    condition_1: condition1,
-    condition_2: condition2,
+    condition: condition,
     trial_no: rowIndex + 1,
     block_no: blockNumber,
     task_description: taskDescription,
@@ -493,35 +625,60 @@ function checkCompletion(field) {
     trial_start_time: new Date(startTime),
     trial_end_time: new Date(endTime),
     trial_duration_ms: duration,
-    accuracy: condition === "menu" ? 0 : denominator / state.actionCount,
+    accuracy: state.actionCount === 0 ? 0 : denominator / state.actionCount,
+    action_count: state.actionCount,
     action_chain: [...state.actionChain],
-    trial_type: trialType
+    task: taskNumber,
+    trial_type: trialType,
   };
 
   saveData("trial", trialRecord);
   state.trialStart = endTime;
   state.lastActionTime = endTime;
   if (state.completed.size === 3) stopTask(taskNumber);
+  state.actionCount = 0;
+  state.actionChain = [];
 }
 
-document.getElementById("post-questionnaire").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const values = susLabels.map((_, index) => {
-    return Number(document.querySelector(`input[name="sus-${index}"]:checked`)?.value);
+document
+  .getElementById("post-questionnaire")
+  .addEventListener("submit", (event) => {
+    event.preventDefault();
+    const values = susLabels.map((_, index) => {
+      return Number(
+        document.querySelector(`input[name="sus-${index}"]:checked`)?.value,
+      );
+    });
+    if (values.some((value) => !value)) {
+      alert("請完成所有 SUS 題目。");
+      return;
+    }
+    let susRaw = 0;
+    values.forEach((value, index) => {
+      susRaw += index % 2 === 0 ? value - 1 : 5 - value;
+      userData[`sus_q${index + 1}`] = value;
+    });
+    userData.sus_score = susRaw * 2.5;
+    userData.qa1 = document.getElementById("qa1").value || "";
+    userData.qa2 = document.getElementById("qa2").value || "";
+    userData.end_time = new Date();
+    saveData("participant", { ...userData });
+    showPage(7);
   });
-  if (values.some((value) => !value)) {
-    alert("請完成所有 SUS 題目。");
-    return;
-  }
-  let susRaw = 0;
-  values.forEach((value, index) => {
-    susRaw += index % 2 === 0 ? value - 1 : 5 - value;
-    userData[`sus_q${index + 1}`] = value;
+
+// const copySource = [
+//   "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
+//   "Suspendisse potenti. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia curae.",
+//   "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+// ];
+
+const copySource = [];
+document.querySelectorAll(".copy-source").forEach((field) => {
+  copySource.push(field.value);
+});
+
+document.querySelectorAll(".copy-source").forEach((field, index) => {
+  field.addEventListener("input", () => {
+    field.value = copySource[index];
   });
-  userData.sus_score = susRaw * 2.5;
-  userData.qa1 = document.getElementById("qa1").value || "";
-  userData.qa2 = document.getElementById("qa2").value || "";
-  userData.end_time = new Date();
-  saveData("participant", { ...userData });
-  showPage(7);
 });

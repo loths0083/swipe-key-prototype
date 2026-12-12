@@ -1,208 +1,272 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-Hant">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>SwipeKey 用戶測試</title>
-    <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>SwipeKey 用戶測試</title>
+  <link rel="stylesheet" href="css/style.css" />
 </head>
+
 <body>
-    <main id="app">
-        <section class="page active terms-page" data-page="1">
-            <article class="terms-card">
-                <h1>SwipeKey 用戶測試須知</h1>
-                <section>
-                    <h2>研究目的</h2>
-                    <p>測試 SwipeKey 是否比 iOS 的文字編輯菜單在三項主要動作（複製、貼上、全選）上更快捷方便。</p>
-                </section>
-                <section>
-                    <h2>測試時長</h2>
-                    <p>約 15-20 分鐘</p>
-                </section>
-                <section>
-                    <h2>研究過程</h2>
-                    <p>測試者會先填寫一份問卷。測試開始後，助手會給予一句簡短的指引，讓測試者在一分鐘內在下嘗試自行完成兩道複製、（全選、）貼上的任務。接著，助手會示範一次操作，及給予完整的指示，並讓測試者再次嘗試完整的操作。最後，測試者將分別使用每道任務處理三段文字。測試者可隨時中斷或終止測試。</p>
-                </section>
-                <section>
-                    <h2>資料獲取</h2>
-                    <p>本研究為完全<strong>匿名</strong>。問卷會詢問測試者的性別、年齡組、慣用手、使用智能手機的年歲、使用第三方鍵盤或鍵盤插件的經驗（及如有，該服務的名稱）、每天使用觸屏式智能手機的大概時間、在觸屏式智能手機上輸入文字的頻率。測試者可選擇不提供性別及年齡組，所提供的資料會匿名地向香港城市大學提供。</p>
-                </section>
-                <p class="consent">點選下方「開始測試」的按鈕，代表你已閱讀並同意上述條款。</p>
-                <button class="primary-button" data-go="2">開始測試</button>
-            </article>
+  <main id="app">
+    <section class="page active terms-page" data-page="1">
+      <article class="terms-card">
+        <h1>SwipeKey 用戶測試須知</h1>
+        <section>
+          <h2>研究目的</h2>
+          <p>
+            測試 SwipeKey 是否比 iOS
+            的文字編輯菜單在三項主要動作（複製、貼上、全選）上更快捷方便。
+          </p>
         </section>
-
-        <section class="page" data-page="2">
-            <form id="pre-questionnaire" class="form-card">
-                <h1>測試前問卷</h1>
-                <fieldset>
-                    <legend>性別（選填）</legend>
-                    <label><input type="radio" name="gender" value="男">男</label>
-                    <label><input type="radio" name="gender" value="女">女</label>
-                    <label><input type="radio" name="gender" value="不適用">不適用</label>
-                </fieldset>
-                <fieldset>
-                    <legend>年齡（選填）</legend>
-                    <select id="age-group">
-                        <option value="">不提供</option>
-                        <option value="0-5">0-5</option>
-                        <option value="6-11">6-11</option>
-                        <option value="12-17">12-17</option>
-                        <option value="18-29">18-29</option>
-                        <option value="30-49">30-49</option>
-                        <option value="50-64">50-64</option>
-                        <option value="65+">65+</option>
-                    </select>
-                </fieldset>
-                <fieldset>
-                    <legend>手機慣用手<span class="required">*</span></legend>
-                    <label><input type="radio" name="handedness" value="left" required>左</label>
-                    <label><input type="radio" name="handedness" value="right" required>右</label>
-                </fieldset>
-                <fieldset>
-                    <legend>第一次使用智能手機的歲數<span class="required">*</span></legend>
-                    <select id="first-mobile" required>
-                        <option value="">請選擇</option>
-                        <option value="0-5">0-5</option>
-                        <option value="6-11">6-11</option>
-                        <option value="12-17">12-17</option>
-                        <option value="18-29">18-29</option>
-                        <option value="30-49">30-49</option>
-                        <option value="50-64">50-64</option>
-                        <option value="65+">65+</option>
-                    </select>
-                </fieldset>
-                <fieldset>
-                    <legend>使用智能手機的經驗<span class="required">*</span></legend>
-                    <select id="experience" required>
-                        <option value="">請選擇</option>
-                        <option value="&lt;1">&lt; 1 年</option>
-                        <option value="1-2">1-2 年</option>
-                        <option value="3-5">3-5 年</option>
-                        <option value="&gt;5">&gt; 5 年</option>
-                    </select>
-                </fieldset>
-                <fieldset>
-                    <legend>使用第三方鍵盤或鍵盤插件的經驗<span class="required">*</span></legend>
-                    <label><input type="radio" name="addon" value="no" required>沒有</label>
-                    <label><input type="radio" name="addon" value="yes" required>有</label>
-                    <input id="addon-text" type="text" placeholder="如有，請填寫服務名稱">
-                </fieldset>
-                <fieldset>
-                    <legend>每天在觸屏式智能手機上輸入文字的時數<span class="required">*</span></legend>
-                    <select id="text-time" required>
-                        <option value="">請選擇</option>
-                        <option value="0">&lt; 15 分鐘</option>
-                        <option value="1">15 - 30 分鐘</option>
-                        <option value="2">30 - 60 分鐘</option>
-                        <option value="3">1-2 小時</option>
-                        <option value="4">2+ 小時</option>
-                        <option value="5">不知道</option>
-                    </select>
-                </fieldset>
-                <p class="required-note">*必填</p>
-                <button type="submit" class="primary-button">進入任務</button>
-            </form>
+        <section>
+          <h2>測試時長</h2>
+          <p>約 15-20 分鐘</p>
         </section>
-
-        <section class="page task-page" data-page="3">
-            <header class="topbar">
-                <button class="topbar-button" id="condition-button" type="button">37</button>
-                <button class="topbar-button" id="trial-button" type="button">練習</button>
-                <button class="topbar-button block-button" type="button" aria-label="切換區塊編號">區塊 1</button>
-                <button class="topbar-button" id="timer-button" type="button">開始</button>
-            </header>
-            <div class="task-content">
-                <p class="task-description">複製左側的文字，並貼在右側文字方塊的文字的<strong>中間</strong>，使右側成為完整的<strong>四字成語</strong>。</p>
-                <div class="timer-row"><span id="timer-task1">00:00.0</span></div>
-                <div class="idiom-table" role="table">
-                    <div class="table-row table-head"><span>複製</span><span>貼上</span></div>
-                    <div class="table-row"><span class="source">不應</span><textarea class="answer-field" data-task="1" data-row="0" data-answer="供不應求" readonly>供求</textarea></div>
-                    <div class="table-row"><span class="source">妒英</span><textarea class="answer-field" data-task="1" data-row="1" data-answer="天妒英才" readonly>天才</textarea></div>
-                    <div class="table-row"><span class="source">大於</span><textarea class="answer-field" data-task="1" data-row="2" data-answer="功大於過" readonly>功過</textarea></div>
-                </div>
-            </div>
-            <nav class="page-nav"><button data-go="4" type="button">下一頁</button></nav>
+        <section>
+          <h2>研究過程</h2>
+          <p>
+            測試者會先填寫一份問卷。測試開始後，助手會給予一句簡短的指引，讓測試者在一分鐘內在下嘗試自行完成兩道複製、（全選、）貼上的任務。接著，助手會示範一次操作，及給予完整的指示，並讓測試者再次嘗試完整的操作。最後，測試者將分別使用每道任務處理三段文字。測試者可隨時中斷或終止測試。
+          </p>
         </section>
-
-        <section class="page task-page" data-page="4">
-            <header class="topbar">
-                <button class="topbar-button condition-button" type="button">37.8</button>
-                <button class="topbar-button trial-button" type="button">練習</button>
-                <button class="topbar-button block-button" type="button" aria-label="切換區塊編號">區塊 1</button>
-                <button class="topbar-button timer-button" type="button">開始</button>
-            </header>
-            <div class="task-content scrollable">
-                <p class="task-description">點選一個文字方塊，用「全選」來選擇所有文字，並貼上至下一頁中相應位置的文字方塊。</p>
-                <div class="timer-row"><span class="timer-task2">00:00.0</span></div>
-                <textarea class="copy-source">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse potenti. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia curae.</textarea>
-                <textarea class="copy-source">Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas.</textarea>
-                <textarea class="copy-source">Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</textarea>
-            </div>
-            <nav class="page-nav page-nav-two">
-                <button data-go="3" type="button">上一頁</button>
-                <button data-go="5" type="button">下一頁</button>
-            </nav>
+        <section>
+          <h2>資料獲取</h2>
+          <p>
+            本研究為完全<strong>匿名</strong>。問卷會詢問測試者的性別、年齡組、慣用手、使用智能手機的年歲、使用第三方鍵盤或鍵盤插件的經驗（及如有，該服務的名稱）、每天使用觸屏式智能手機的大概時間、在觸屏式智能手機上輸入文字的頻率。測試者可選擇不提供性別及年齡組，所提供的資料會匿名地向香港城市大學提供。
+          </p>
         </section>
+        <p class="consent">
+          點選下方「開始測試」的按鈕，代表你已閱讀並同意上述條款。
+        </p>
+        <button class="primary-button" data-go="2">開始測試</button>
+      </article>
+    </section>
 
-        <section class="page task-page" data-page="5">
-            <header class="topbar">
-                <button class="topbar-button condition-button" type="button">37</button>
-                <button class="topbar-button trial-button" type="button">練習</button>
-                <button class="topbar-button block-button" type="button" aria-label="切換區塊編號">區塊 1</button>
-                <button class="topbar-button timer-button" type="button">開始</button>
-            </header>
-            <div class="task-content scrollable">
-                <p class="task-description">從上一頁複製一個文字方塊中的所有文字，並貼上至這一頁中相應位置的文字方塊。</p>
-                <div class="timer-row"><span class="timer-task2">00:00.0</span></div>
-                <textarea class="paste-field" data-task="2" data-row="0" readonly></textarea>
-                <textarea class="paste-field" data-task="2" data-row="1" readonly></textarea>
-                <textarea class="paste-field" data-task="2" data-row="2" readonly></textarea>
-            </div>
-            <nav class="page-nav page-nav-two">
-                <button data-go="4" type="button">上一頁</button>
-                <button data-go="6" type="button">完成任務</button>
-            </nav>
-        </section>
+    <section class="page" data-page="2">
+      <header class="top-nav">
+        <button data-go="3" type="button">跳過</button>
+      </header>
+      <form id="pre-questionnaire" class="form-card">
+        <h1>測試前問卷</h1>
+        <fieldset>
+          <legend>性別（選填）</legend>
+          <label><input type="radio" name="gender" value="男" />男</label>
+          <label><input type="radio" name="gender" value="女" />女</label>
+          <label><input type="radio" name="gender" value="不適用" />不適用</label>
+        </fieldset>
+        <fieldset>
+          <legend>年齡（選填）</legend>
+          <select id="age-group">
+            <option value="">不提供</option>
+            <option value="0-5">0-5</option>
+            <option value="6-11">6-11</option>
+            <option value="12-17">12-17</option>
+            <option value="18-29">18-29</option>
+            <option value="30-49">30-49</option>
+            <option value="50-64">50-64</option>
+            <option value="65+">65+</option>
+          </select>
+        </fieldset>
+        <fieldset>
+          <legend>手機慣用手<span class="required">*</span></legend>
+          <label><input type="radio" name="handedness" value="left" required />左</label>
+          <label><input type="radio" name="handedness" value="right" required />右</label>
+        </fieldset>
+        <fieldset>
+          <legend>
+            第一次使用智能手機的歲數<span class="required">*</span>
+          </legend>
+          <select id="first-mobile" required>
+            <option value="">請選擇</option>
+            <option value="0-5">0-5</option>
+            <option value="6-11">6-11</option>
+            <option value="12-17">12-17</option>
+            <option value="18-29">18-29</option>
+            <option value="30-49">30-49</option>
+            <option value="50-64">50-64</option>
+            <option value="65+">65+</option>
+          </select>
+        </fieldset>
+        <fieldset>
+          <legend>使用智能手機的經驗<span class="required">*</span></legend>
+          <select id="experience" required>
+            <option value="">請選擇</option>
+            <option value="&lt;1">&lt; 1 年</option>
+            <option value="1-2">1-2 年</option>
+            <option value="3-5">3-5 年</option>
+            <option value="&gt;5">&gt; 5 年</option>
+          </select>
+        </fieldset>
+        <fieldset>
+          <legend>
+            使用第三方鍵盤或鍵盤插件的經驗<span class="required">*</span>
+          </legend>
+          <label><input type="radio" name="addon" value="no" required />沒有</label>
+          <label><input type="radio" name="addon" value="yes" required />有</label>
+          <input id="addon-text" type="text" placeholder="如有，請填寫服務名稱" />
+        </fieldset>
+        <fieldset>
+          <legend>
+            每天在觸屏式智能手機上輸入文字的時數<span class="required">*</span>
+          </legend>
+          <select id="text-time" required>
+            <option value="">請選擇</option>
+            <option value="0">&lt; 15 分鐘</option>
+            <option value="1">15 - 30 分鐘</option>
+            <option value="2">30 - 60 分鐘</option>
+            <option value="3">1-2 小時</option>
+            <option value="4">2+ 小時</option>
+            <option value="5">不知道</option>
+          </select>
+        </fieldset>
+        <p class="required-note">*必填</p>
+        <button type="submit" class="primary-button">進入任務</button>
+      </form>
+    </section>
 
-        <section class="page" data-page="6">
-            <form id="post-questionnaire" class="form-card">
-                <h1>測試後問卷</h1>
-                <div id="sus-questions"></div>
-                <fieldset>
-                    <legend>如果你在任何一次任務的第一次試驗中成功使用 SwipeKey，是什麼設計讓你發現他的用法？</legend>
-                    <textarea id="qa1" rows="4"></textarea>
-                </fieldset>
-                <fieldset>
-                    <legend>如果你在任何一次任務的第一次試驗中無法自行摸索出 SwipeKey 的用法，是什麼設計超出了你的預期？</legend>
-                    <textarea id="qa2" rows="4"></textarea>
-                </fieldset>
-                <button type="submit" class="primary-button">提交問卷</button>
-            </form>
-        </section>
-
-        <section class="page thanks-page" data-page="7">
-            <div class="thanks-card">
-                <h1>感謝你的參與！</h1>
-            </div>
-        </section>
-    </main>
-
-    <div id="bottom-toolbar" aria-label="SwipeKey 工具列">
-        <div id="swipe-trigger-key">
-            <span id="swipe-label">Swipe</span>
-            <div class="action-popup top">複製</div>
-            <div class="action-popup bottom">貼上</div>
-            <div class="action-popup left">全選</div>
+    <section class="page task-page" data-page="3">
+      <header class="topbar">
+        <button class="topbar-button" id="condition-button" type="button">
+          swipe
+        </button>
+        <button class="topbar-button" id="trial-button" type="button">
+          練習
+        </button>
+        <button class="topbar-button block-button" type="button" aria-label="切換區塊編號">
+          區塊 1
+        </button>
+        <button class="topbar-button" id="timer-button" type="button">
+          開始
+        </button>
+      </header>
+      <div class="task-content">
+        <p class="task-description">
+          複製左側的文字，並貼在右側文字方塊的文字的<strong>中間</strong>，使右側成為完整的<strong>四字成語</strong>。
+        </p>
+        <div class="timer-row"><span id="timer-task1">00:00.0</span></div>
+        <div class="idiom-table" role="table">
+          <div class="table-row table-head">
+            <span>複製</span><span>貼上</span>
+          </div>
+          <div class="table-row">
+            <span class="source">不應</span><textarea class="answer-field" data-task="1" data-row="0" data-answer="供不應求"
+              readonly>
+供求</textarea>
+          </div>
+          <div class="table-row">
+            <span class="source">妒英</span><textarea class="answer-field" data-task="1" data-row="1" data-answer="天妒英才"
+              readonly>
+天才</textarea>
+          </div>
+          <div class="table-row">
+            <span class="source">大於</span><textarea class="answer-field" data-task="1" data-row="2" data-answer="功大於過"
+              readonly>
+功過</textarea>
+          </div>
         </div>
-    </div>
+      </div>
+      <nav class="page-nav">
+        <button data-go="4" type="button">下一頁</button>
+      </nav>
+    </section>
 
-    <div id="menu-popup" role="menu" aria-hidden="true">
-        <button type="button" data-menu-action="copy">複製</button>
-        <button type="button" data-menu-action="paste">貼上</button>
-        <button type="button" data-menu-action="selectAll">全選</button>
-    </div>
+    <section class="page task-page" data-page="4">
+      <header class="topbar">
+        <button class="topbar-button condition-button" type="button">
+          swipe
+        </button>
+        <button class="topbar-button trial-button" type="button">練習</button>
+        <button class="topbar-button block-button" type="button" aria-label="切換區塊編號">
+          區塊 1
+        </button>
+        <button class="topbar-button timer-button" type="button">開始</button>
+      </header>
+      <div class="task-content scrollable">
+        <p class="task-description">
+          點選一個文字方塊，用「全選」來選擇所有文字，並貼上至下一頁中相應位置的文字方塊。
+        </p>
+        <div class="timer-row"><span class="timer-task2">00:00.0</span></div>
+        <textarea class="copy-source" readonly>
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse potenti. </textarea>
+        <textarea class="copy-source" readonly>
+Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia curae.</textarea>
+        <textarea class="copy-source" readonly>
+Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</textarea>
+      </div>
+      <nav class="page-nav page-nav-two">
+        <button data-go="3" type="button">上一頁</button>
+        <button data-go="5" type="button">下一頁</button>
+      </nav>
+    </section>
 
-    <script type="module" src="js/script.js"></script>
+    <section class="page task-page" data-page="5">
+      <header class="topbar">
+        <button class="topbar-button condition-button" type="button">
+          swipe
+        </button>
+        <button class="topbar-button trial-button" type="button">練習</button>
+        <button class="topbar-button block-button" type="button" aria-label="切換區塊編號">
+          區塊 1
+        </button>
+        <button class="topbar-button timer-button" type="button">開始</button>
+      </header>
+      <div class="task-content scrollable">
+        <p class="task-description">
+          從上一頁複製一個文字方塊中的所有文字，並貼上至這一頁中相應位置的文字方塊。
+        </p>
+        <div class="timer-row"><span class="timer-task2">00:00.0</span></div>
+        <textarea class="paste-field" data-task="2" data-row="0" readonly></textarea>
+        <textarea class="paste-field" data-task="2" data-row="1" readonly></textarea>
+        <textarea class="paste-field" data-task="2" data-row="2" readonly></textarea>
+      </div>
+      <nav class="page-nav page-nav-two">
+        <button data-go="4" type="button">上一頁</button>
+        <button data-go="6" type="button">完成任務</button>
+      </nav>
+    </section>
+
+    <section class="page" data-page="6">
+    <header class="top-nav">
+      <button data-go="5" type="button">上一頁</button>
+    </header>
+      <form id="post-questionnaire" class="form-card">
+        <h1>測試後問卷</h1>
+        <div id="sus-questions"></div>
+        <fieldset>
+          <legend>
+            如果你在任何一次任務的第一次試驗中成功使用
+            SwipeKey，是什麼設計讓你發現他的用法？
+          </legend>
+          <textarea id="qa1" rows="4"></textarea>
+        </fieldset>
+        <fieldset>
+          <legend>
+            如果你在任何一次任務的第一次試驗中無法自行摸索出 SwipeKey
+            的用法，是什麼設計超出了你的預期？
+          </legend>
+          <textarea id="qa2" rows="4"></textarea>
+        </fieldset>
+        <button type="submit" class="primary-button">提交問卷</button>
+      </form>
+    </section>
+
+    <section class="page thanks-page" data-page="7">
+      <div class="thanks-card">
+        <h1>感謝你的參與！</h1>
+      </div>
+    </section>
+  </main>
+
+  <div id="swipe-trigger-key">
+    <span id="swipe-label">Swipe</span>
+    <div class="action-popup top">複製</div>
+    <div class="action-popup bottom">貼上</div>
+    <div class="action-popup left">全選</div>
+  </div>
+
+  <script type="module" src="js/script.js"></script>
 </body>
+
 </html>
