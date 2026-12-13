@@ -52,9 +52,9 @@
         <h1>測試前問卷</h1>
         <fieldset>
           <legend>性別（選填）</legend>
-          <label><input type="radio" name="gender" value="男" />男</label>
-          <label><input type="radio" name="gender" value="女" />女</label>
-          <label><input type="radio" name="gender" value="不適用" />不適用</label>
+          <label><input type="radio" name="gender" value="N/A" />不適用</label>
+          <label><input type="radio" name="gender" value="F" />女</label>
+          <label><input type="radio" name="gender" value="M" />男</label>
         </fieldset>
         <fieldset>
           <legend>年齡（選填）</legend>
@@ -87,6 +87,7 @@
             <option value="30-49">30-49</option>
             <option value="50-64">50-64</option>
             <option value="65+">65+</option>
+            <option value="?">忘記了</option>
           </select>
         </fieldset>
         <fieldset>
@@ -97,12 +98,14 @@
             <option value="1-2">1-2 年</option>
             <option value="3-5">3-5 年</option>
             <option value="&gt;5">&gt; 5 年</option>
+            <option value="?">忘記了</option>
           </select>
         </fieldset>
         <fieldset>
           <legend>
             使用第三方鍵盤或鍵盤插件的經驗<span class="required">*</span>
           </legend>
+          <label><input type="radio" name="addon" value="no" required />不清楚</label>
           <label><input type="radio" name="addon" value="no" required />沒有</label>
           <label><input type="radio" name="addon" value="yes" required />有</label>
           <input id="addon-text" type="text" placeholder="如有，請填寫服務名稱" />
@@ -113,12 +116,12 @@
           </legend>
           <select id="text-time" required>
             <option value="">請選擇</option>
-            <option value="0">&lt; 15 分鐘</option>
-            <option value="1">15 - 30 分鐘</option>
-            <option value="2">30 - 60 分鐘</option>
-            <option value="3">1-2 小時</option>
-            <option value="4">2+ 小時</option>
-            <option value="5">不知道</option>
+            <option value="&lt;15">&lt; 15 分鐘</option>
+            <option value="15-30">15 - 30 分鐘</option>
+            <option value="30-60">30 - 60 分鐘</option>
+            <option value="1-2">1-2 小時</option>
+            <option value="2+">2+ 小時</option>
+            <option value="?">不知道</option>
           </select>
         </fieldset>
         <p class="required-note">*必填</p>
@@ -189,7 +192,7 @@
         </p>
         <div class="timer-row"><span class="timer-task2">00:00.0</span></div>
         <textarea class="copy-source" readonly>
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse potenti. </textarea>
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse potenti.</textarea>
         <textarea class="copy-source" readonly>
 Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia curae.</textarea>
         <textarea class="copy-source" readonly>
@@ -233,6 +236,8 @@ Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</textarea>
     </header>
       <form id="post-questionnaire" class="form-card">
         <h1>測試後問卷</h1>
+        以下問卷為關於你對於 SwipeKey 的想法。請根據你的感受，選擇最適合的選項。
+        1：非常不同意； 2：不同意；3：中立；4：同意；5：非常同意
         <div id="sus-questions"></div>
         <fieldset>
           <legend>

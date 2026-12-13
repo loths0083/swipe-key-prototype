@@ -64,6 +64,8 @@ const swipeKey = document.getElementById("swipe-trigger-key");
 const swipeLabel = document.getElementById("swipe-label");
 
 function resetScrollPosition() {
+  if (currentPage === 6)
+      return;
   if (window.scrollX !== 0 || window.scrollY !== 0) window.scrollTo(0, 0);
   if (document.body.scrollLeft !== 0 || document.body.scrollTop !== 0) {
     document.body.scrollLeft = 0;
@@ -159,16 +161,16 @@ document.querySelectorAll("[data-go]").forEach((button) => {
 });
 
 const susLabels = [
-  "我認為我會經常使用這個系統。",
-  "我認為這個系統過於複雜。",
-  "我認為這個系統很容易使用。",
-  "我認為使用這個系統需要技術支援。",
-  "我認為這個系統的各項功能整合得很好。",
-  "我認為這個系統有很多不一致之處。",
-  "我想大多數人能快速學會使用這個系統。",
-  "我認為這個系統很繁瑣。",
-  "我使用這個系統時感到很有信心。",
-  "我需要先學習很多內容才能使用這個系統。",
+  "我想我會經常使用這個系統。",
+  "我發現這個系統過於複雜。",
+  "我認為這個系統使用起來很容易。",
+  "我認為我需要技術人員的幫助才能使用這個系統。",
+  "我發現這個系統很好地集成了各種功能。",
+  "我認為這個系統中存在大量的不一致。",
+  "我想大多數用戶能很快學會使用該系統。",
+  "我發現這個系統使用起來很彆扭。",
+  "我使用這個系統時, 感到很有信心。",
+  "在使用這個系統之前, 我需要學習很多知識。",
 ];
 
 const susContainer = document.getElementById("sus-questions");

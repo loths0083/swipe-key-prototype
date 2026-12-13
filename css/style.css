@@ -211,7 +211,7 @@ fieldset textarea {
 .paste-field {
   display: block;
   width: 100%;
-  min-height: 118px;
+  min-height: 60px;
   margin: 0 0 16px;
   border: 1px solid #c7c7cc;
   border-radius: 12px;
